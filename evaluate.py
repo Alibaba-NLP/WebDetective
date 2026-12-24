@@ -265,19 +265,23 @@ def extract_visited_static_info(item: Dict) -> Tuple[List[str], int]:
     
     for msg in messages:
         if msg.get("role") == "assistant" and msg.get("tool_calls"):
-            try:
-                for tool_call in msg["tool_calls"]:
-                    tool_use_count += 1
-                    tool_name = tool_call.get("function", {}).get("name", "")
-                    if "visit" in tool_name:
-                        arguments = tool_call.get("function", {}).get("arguments", {})
-                        urls = json.loads(arguments).get("url", [])
-                        if isinstance(urls, str):
-                            urls = [urls]
-                        for url in urls:
-                            visited_urls.add(url)
-            except Exception as e:
-                print(e)
+            for tool_call in msg["tool_calls"]:
+                tool_use_count += 1
+                function = tool_call.get("function") if isinstance(tool_call, dict) else None
+                if not isinstance(function, dict) or "visit" not in (function.get("name") or ""):
+                    continue
+                arguments = function.get("arguments")
+                if isinstance(arguments, str):
+                    try:
+                        arguments = json.loads(arguments)
+                    except json.JSONDecodeError:
+                        continue
+                if isinstance(arguments, dict):
+                    urls = arguments.get("url", [])
+                    if isinstance(urls, str):
+                        urls = [urls]
+                    if isinstance(urls, list):
+                        visited_urls.update(url for url in urls if isinstance(url, str) and url)
 
     return list(visited_urls), tool_use_count
 
