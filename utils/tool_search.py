@@ -2,7 +2,7 @@ import json
 import os
 import re
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor
 from typing import Dict, List
 import random
 import mwparserfromhell
@@ -110,8 +110,8 @@ class Search(BaseTool):
                         for doc in valid_docs
                     }
                     
-                    for future in as_completed(future_to_doc):
-                        doc = future_to_doc[future]
+                    # Submit concurrently, then keep the provider ranking after filtering.
+                    for future, doc in future_to_doc.items():
                         try:
                             mask_text_list = future.result()
                             idx += 1
@@ -158,7 +158,7 @@ class Search(BaseTool):
         assert isinstance(query, List)
         with ThreadPoolExecutor(max_workers=3) as executor:
             futures = {executor.submit(self.wiki_search, q, mask_url_list, mask_entity_list): q for q in query}
-            for future in as_completed(futures):
+            for future in futures:
                 try:
                     response.append(future.result())
                 except Exception as e:
