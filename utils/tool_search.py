@@ -85,13 +85,10 @@ class Search(BaseTool):
                 break
             except Exception as e:
                 print(f"[Search] Error processing request for '{query}': {str(e)}")
-                time.sleep(random.uniform(1, 2))
-
-                if i == 4:
-                    return (
-                        f"[Search] Wiki search Timeout, return None. Please try again later."
-                    )
-                continue
+                if i + 1 < max_retries:
+                    time.sleep(random.uniform(1, 2))
+        else:
+            return "[Search] Wiki search Timeout, return None. Please try again later."
 
         result = response.json()
         if result.get("organic") and len(result["organic"]) > 0:
